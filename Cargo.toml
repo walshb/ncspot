@@ -52,10 +52,10 @@ fern = "0.7"
 futures = "0.3"
 ioctl-rs = {version = "0.2", optional = true}
 libc = "0.2.174"
-librespot-core = "0.6.0"
-librespot-oauth = "0.6.0"
-librespot-playback = "0.6.0"
-librespot-protocol = "0.6.0"
+librespot-core = "0.6.0-dev"
+librespot-oauth = "0.6.0-dev"
+librespot-playback = "0.6.0-dev"
+librespot-protocol = "0.6.0-dev"
 log = "0.4.27"
 pancurses = {version = "0.17.0", optional = true}
 parse_duration = "2.1.1"
@@ -124,3 +124,8 @@ It is heavily inspired by ncurses MPD clients, such as ncmpc."""
 license-file = ["LICENSE"]
 priority = "optional"
 section = "sound"
+
+[patch.crates-io]
+librespot-core = { path = "../librespot/core" }
+librespot-playback = { path = "../librespot/playback" }
+librespot-protocol = { path = "../librespot/protocol" }
