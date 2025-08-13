@@ -250,28 +250,30 @@ impl Spotify {
 
         let create_mixer = librespot_playback::mixer::find(Some(SoftMixer::NAME))
             .expect("could not create softvol mixer");
-        let mixer = create_mixer(MixerConfig::default());
-        mixer.set_volume(volume);
+        if let Ok(mixer) = create_mixer(MixerConfig::default()) {
+            mixer.set_volume(volume);
 
-        let audio_format: librespot_playback::config::AudioFormat = Default::default();
-        let player = Player::new(
-            player_config,
-            session.clone(),
-            mixer.get_soft_volume(),
-            move || (backend)(cfg.values().backend_device.clone(), audio_format),
-        );
-        let player_events = player.get_player_event_channel();
+            let audio_format: librespot_playback::config::AudioFormat = Default::default();
+            let player = Player::new(
+                player_config,
+                session.clone(),
+                mixer.get_soft_volume(),
+                move || (backend)(cfg.values().backend_device.clone(), audio_format),
+            );
 
-        let mut worker = Worker::new(
-            events.clone(),
-            player_events,
-            commands,
-            session,
-            player,
-            mixer,
-        );
-        debug!("worker thread ready.");
-        worker.run_loop().await;
+            let player_events = player.get_player_event_channel();
+
+            let mut worker = Worker::new(
+                events.clone(),
+                player_events,
+                commands,
+                session,
+                player,
+                mixer,
+            );
+            debug!("worker thread ready.");
+            worker.run_loop().await;
+        }
 
         error!("worker thread died, requesting restart");
         *worker_channel.write().unwrap() = None;

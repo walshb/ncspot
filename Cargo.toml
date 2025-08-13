@@ -127,5 +127,6 @@ section = "sound"
 
 [patch.crates-io]
 librespot-core = { path = "../librespot/core" }
+librespot-oauth = { path = "../librespot/oauth" }
 librespot-playback = { path = "../librespot/playback" }
 librespot-protocol = { path = "../librespot/protocol" }
