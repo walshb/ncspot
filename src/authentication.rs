@@ -87,26 +87,16 @@ fn credentials_prompt(error_message: Option<String>) -> Result<RespotCredentials
 pub fn create_credentials() -> Result<RespotCredentials, String> {
     println!("To login you need to perform OAuth2 authorization using your web browser\n");
 
-    match OAuthClientBuilder::new(
+    let client_builder = OAuthClientBuilder::new(
         SPOTIFY_CLIENT_ID,
         &get_client_redirect_uri(),
-        OAUTH_SCOPES.to_vec())
-        .open_in_browser()
-        .build() {
-            Ok(client) => {
-                match client.get_access_token() {
-                    Ok(token) => {
-                        Ok(RespotCredentials::with_access_token(token.access_token))
-                    }
-                    Err(e) => {
-                        Err(e.to_string())
-                    }
-                }
-            }
-            Err(e) => {
-                Err(e.to_string())
-            }
-        }
+        OAUTH_SCOPES.to_vec(),
+    );
+    let oauth_client = client_builder.build().map_err(|e| e.to_string())?;
+    oauth_client
+        .get_access_token()
+        .map(|token| RespotCredentials::with_access_token(token.access_token))
+        .map_err(|e| e.to_string())
 }
 
 #[derive(Serialize, Deserialize, Debug)]

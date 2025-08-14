@@ -248,32 +248,37 @@ impl Spotify {
             .expect("Could not create session");
         user_tx.map(|tx| tx.send(session.username()));
 
-        let create_mixer = librespot_playback::mixer::find(Some(SoftMixer::NAME))
-            .expect("could not create softvol mixer");
-        if let Ok(mixer) = create_mixer(MixerConfig::default()) {
-            mixer.set_volume(volume);
+        let mixer_factory_opt = librespot_playback::mixer::find(Some(SoftMixer::NAME));
 
-            let audio_format: librespot_playback::config::AudioFormat = Default::default();
-            let player = Player::new(
-                player_config,
-                session.clone(),
-                mixer.get_soft_volume(),
-                move || (backend)(cfg.values().backend_device.clone(), audio_format),
-            );
+        let mixer = match mixer_factory_opt {
+            Some(factory) => factory(MixerConfig::default()).expect("could not create mixer"),
+            None => {
+                error!("could not find softvol mixer");
+                return;
+            }
+        };
 
-            let player_events = player.get_player_event_channel();
+        mixer.set_volume(volume);
 
-            let mut worker = Worker::new(
-                events.clone(),
-                player_events,
-                commands,
-                session,
-                player,
-                mixer,
-            );
-            debug!("worker thread ready.");
-            worker.run_loop().await;
-        }
+        let audio_format: librespot_playback::config::AudioFormat = Default::default();
+        let player = Player::new(
+            player_config,
+            session.clone(),
+            mixer.get_soft_volume(),
+            move || (backend)(cfg.values().backend_device.clone(), audio_format),
+        );
+        let player_events = player.get_player_event_channel();
+
+        let mut worker = Worker::new(
+            events.clone(),
+            player_events,
+            commands,
+            session,
+            player,
+            mixer,
+        );
+        debug!("worker thread ready.");
+        worker.run_loop().await;
 
         error!("worker thread died, requesting restart");
         *worker_channel.write().unwrap() = None;
